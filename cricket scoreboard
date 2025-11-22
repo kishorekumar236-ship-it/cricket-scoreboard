@@ -1,0 +1,152 @@
+#include <stdio.h>
+#include <string.h>
+
+int score = 0, wickets = 0, balls = 0;
+int overs_completed = 0, current_over_balls = 0;
+char batting_team[50] = "Team A";
+char bowling_team[50] = "Team B";
+int target = 0;  // 0 = first innings
+
+void displayScoreboard() {
+    printf("\n");
+    printf("======================================\n");
+    printf("        CRICKET SCOREBOARD\n");
+    printf("======================================\n");
+    printf("Batting : %s               Bowling : %s\n", batting_team, bowling_team);
+    printf("Score   : %d / %d\n", score, wickets);
+    printf("Overs   : %d.%d\n", overs_completed, current_over_balls);
+    
+    float runrate = (balls > 0) ? (float)score * 6 / balls : 0.0;
+    printf("Run Rate: %.2f\n", runrate);
+    
+    if (target > 0) {
+        int remaining = target - score;
+        printf("Target  : %d  |  Need %d runs to win\n", target, remaining > 0 ? remaining : 0);
+    }
+    printf("======================================\n");
+}
+
+void updateScore(int runs) {
+    score += runs;
+    balls++;
+    current_over_balls++;
+
+    if (runs == 4) printf("FOUR! Great shot!\n");
+    if (runs == 6) printf("SIX! That's massive!\n");
+
+    if (current_over_balls == 6) {
+        overs_completed++;
+        current_over_balls = 0;
+        printf("*** End of Over %d ***\n", overs_completed);
+    }
+}
+
+void wicket() {
+    if (wickets < 10) {
+        wickets++;
+        balls++;
+        current_over_balls++;
+        printf("WICKET! %s loses a wicket!\n", batting_team);
+
+        if (current_over_balls == 6) {
+            overs_completed++;
+            current_over_balls = 0;
+            printf("*** End of Over %d ***\n", overs_completed);
+        }
+    }
+}
+
+void wide() {
+    score += 1;
+    printf("WIDE! Extra run to %s\n", batting_team);
+    // Ball NOT counted - no change to balls or current_over_balls
+}
+
+void noBall(int runs) {
+    score += runs + 1;  // 1 extra + runs off bat
+    printf("NO BALL! Free hit + %d run(s)\n", runs);
+    // Ball NOT counted
+}
+
+int main() {
+    int choice, runs;
+
+    printf("Enter Batting Team: ");
+    scanf("%s", batting_team);
+    printf("Enter Bowling Team: ");
+    scanf("%s", bowling_team);
+
+    printf("\nMatch Started! %s batting first.\n\n", batting_team);
+
+    while (1) {
+        displayScoreboard();
+
+        // Check All Out
+        if (wickets >= 10) {
+            printf("ALL OUT! %s scored %d\n", batting_team, score);
+            if (target == 0) {
+                target = score + 1;
+                printf("\nSecond Innings Begins!\n");
+                printf("%s needs %d runs to win\n", bowling_team, target);
+                strcpy(batting_team, bowling_team);
+                score = 0; wickets = 0; balls = 0;
+                overs_completed = 0; current_over_balls = 0;
+                printf("Now %s is batting...\n", batting_team);
+                continue;
+            } else {
+                break;
+            }
+        }
+
+        // Check Win
+        if (target > 0 && score >= target) {
+            printf("\n%s WINS THE MATCH by %d wicket(s)!\n", batting_team, 10 - wickets);
+            displayScoreboard();
+            break;
+        }
+
+        printf("\nThis ball:\n");
+        printf("1. 0 run   2. 1 run   3. 2 runs\n");
+        printf("4. 3 runs  5. 4       6. 6\n");
+        printf("7. Wicket  8. Wide    9. No Ball\n");
+        printf("0. End Match\n");
+        printf("Enter choice: ");
+        
+        if (scanf("%d", &choice) != 1) {
+            printf("Invalid input! Enter a number.\n");
+            while(getchar() != '\n');  // clear buffer
+            continue;
+        }
+
+        switch (choice) {
+            case 0:
+                printf("\nMatch Ended!\n");
+                displayScoreboard();
+                if (target == 0)
+                    printf("%s scored %d/%d\n", batting_team, score, wickets);
+                else if (score >= target)
+                    printf("%s won by %d wickets!\n", batting_team, 10 - wickets);
+                else
+                    printf("%s wins by %d runs!\n", bowling_team, target - score - 1);
+                return 0;
+
+            case 1: updateScore(0); break;
+            case 2: updateScore(1); break;
+            case 3: updateScore(2); break;
+            case 4: updateScore(3); break;
+            case 5: updateScore(4); break;
+            case 6: updateScore(6); break;
+            case 7: wicket(); break;
+            case 8: wide(); break;
+            case 9:
+                printf("Runs scored off no-ball: ");
+                scanf("%d", &runs);
+                noBall(runs);
+                break;
+            default:
+                printf("Invalid choice! Try again.\n");
+        }
+    }
+
+    return 0;
+}
